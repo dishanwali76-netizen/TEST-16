@@ -1,0 +1,68 @@
+-- ===== COMBAT: HITBOX EXPANDER =====
+local cbt = pages.Combat
+local hitboxOn = false
+local hitboxSize = 10
+local hitboxTargets = {}
+
+local function applyHitbox(plr)
+ if plr == L or not plr.Character then return end
+ local hrp = plr.Character:FindFirstChild("HumanoidRootPart")
+ if hrp then
+  hrp.Size = Vector3.new(hitboxSize, hitboxSize, hitboxSize)
+  hrp.Transparency = 0.5
+  hrp.CanCollide = false
+ end
+end
+
+local function removeHitbox(plr)
+ if plr == L or not plr.Character then return end
+ local hrp = plr.Character:FindFirstChild("HumanoidRootPart")
+ if hrp then
+  hrp.Size = Vector3.new(2, 2, 1)
+  hrp.Transparency = 1
+  hrp.CanCollide = true
+ end
+end
+
+local function refreshHitboxes()
+ for _, p in ipairs(P:GetPlayers()) do
+  if hitboxOn then applyHitbox(p) else removeHitbox(p) end
+ end
+end
+
+local hbToggle = toggle(cbt, "Hitbox", 8, function(v)
+ hitboxOn = v
+ refreshHitboxes()
+end)
+
+local hbSizeBtn = btn(cbt, "Hitbox Size: 10 (tap to adjust)", 50)
+hbSizeBtn.MouseButton1Click:Connect(function()
+ hitboxSize = hitboxSize >= 100 and 10 or hitboxSize + 10
+ hbSizeBtn.Text = "Hitbox Size: "..hitboxSize.." (tap to adjust)"
+ if hitboxOn then refreshHitboxes() end
+end)
+
+-- reapply on respawn / join / leave
+P.PlayerAdded:Connect(function(p)
+ p.CharacterAdded:Connect(function()
+  if hitboxOn then task.wait(0.5) applyHitbox(p) end
+ end)
+ if hitboxOn then task.wait(1) applyHitbox(p) end
+end)
+
+for _, p in ipairs(P:GetPlayers()) do
+ if p ~= L then
+  p.CharacterAdded:Connect(function()
+   if hitboxOn then task.wait(0.5) applyHitbox(p) end
+  end)
+ end
+end
+
+P.PlayerRemoving:Connect(function(p) removeHitbox(p) end)
+
+L.CharacterAdded:Connect(function()
+ task.wait(1)
+ if hitboxOn then refreshHitboxes() end
+end)
+
+print("HITBOX EXPANDER LOADED")
